@@ -1,17 +1,21 @@
 import { Menu } from "lucide-react"
 import { ChangeEvent, useEffect, useState } from "react"
+import { LanguageSwitcher } from "./components/language-switcher"
 import { NewNoteCard } from "./components/new-note-card"
 import { NoteCard } from "./components/note-card"
 import { Sidebar } from "./components/sidebar"
+import { SupportModal } from "./components/support-modal"
 import { ThemeToggle } from "./components/theme-toggle"
-import { VoiceSelector } from "./components/voice-selector"
 import { useLocalStorage } from "./hooks/use-local-storage"
 import { useSpeechSynthesis } from "./hooks/use-speech-synthesis"
 import { useTheme } from "./hooks/use-theme"
+import { useLanguage } from "./i18n/language-context"
+import { curateVoices } from "./lib/voices"
 import { ActiveFilter, Folder, Note } from "./types"
 
 export function App() {
-  const { theme, setTheme } = useTheme()
+  const { resolved, toggleTheme } = useTheme()
+  const { lang, t } = useLanguage()
   const speech = useSpeechSynthesis()
 
   const [search, setSearch] = useState("")
@@ -34,15 +38,16 @@ export function App() {
 
   const [folders, setFolders] = useLocalStorage<Folder[]>("folders", [])
 
-  // Define uma voz padrão (pt-BR de preferência) na primeira vez.
+  // Mantém selecionada a melhor voz disponível para o idioma atual.
   useEffect(() => {
-    if (voiceURI === "" && speech.voices.length > 0) {
-      const ptVoice = speech.voices.find((v) =>
-        v.lang.toLowerCase().startsWith("pt"),
-      )
-      setVoiceURI((ptVoice ?? speech.voices[0]).voiceURI)
+    const curated = curateVoices(speech.voices, lang)
+    if (curated.length === 0) {
+      return
     }
-  }, [voiceURI, speech.voices, setVoiceURI])
+    if (!curated.some((voice) => voice.voiceURI === voiceURI)) {
+      setVoiceURI(curated[0].voiceURI)
+    }
+  }, [lang, voiceURI, speech.voices, setVoiceURI])
 
   function onNoteCreated(content: string) {
     const folderId =
@@ -128,10 +133,11 @@ export function App() {
 
   const headingByFilter =
     activeFilter.type === "favorites"
-      ? "Favoritas"
+      ? t("heading.favorites")
       : activeFilter.type === "folder"
-        ? folders.find((f) => f.id === activeFilter.folderId)?.name ?? "Notas"
-        : "Todas as notas"
+        ? folders.find((f) => f.id === activeFilter.folderId)?.name ??
+          t("heading.notesFallback")
+        : t("heading.all")
 
   return (
     <div className="flex min-h-screen">
@@ -153,7 +159,7 @@ export function App() {
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              aria-label="Abrir menu"
+              aria-label={t("app.openMenu")}
               className="rounded-md p-2 text-slate-500 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800 md:hidden"
             >
               <Menu className="size-5" />
@@ -161,20 +167,15 @@ export function App() {
             <h1 className="flex-1 text-xl font-bold tracking-tight">
               {headingByFilter}
             </h1>
-            {speech.isSupported && (
-              <VoiceSelector
-                voices={speech.voices}
-                value={voiceURI}
-                onChange={setVoiceURI}
-              />
-            )}
-            <ThemeToggle theme={theme} onChange={setTheme} />
+            <LanguageSwitcher />
+            <SupportModal />
+            <ThemeToggle resolved={resolved} onToggle={toggleTheme} />
           </header>
 
           <form className="w-full">
             <input
               type="text"
-              placeholder="Busque em suas notas..."
+              placeholder={t("app.search")}
               value={search}
               onChange={handleSearch}
               className="w-full bg-transparent text-3xl font-semibold tracking-tight outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
@@ -185,9 +186,10 @@ export function App() {
 
           <div className="grid auto-rows-[250px] grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <NewNoteCard onNoteCreated={onNoteCreated} />
-            {filteredNotes.map((note) => (
+            {filteredNotes.map((note, index) => (
               <NoteCard
                 key={note.id}
+                index={index}
                 note={note}
                 folders={folders}
                 onNoteDeleted={onNoteDeleted}
@@ -196,6 +198,7 @@ export function App() {
                 onCreateFolder={createFolder}
                 speech={speech}
                 voiceURI={voiceURI}
+                onVoiceChange={setVoiceURI}
               />
             ))}
           </div>

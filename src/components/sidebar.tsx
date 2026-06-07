@@ -1,5 +1,6 @@
 import { Check, Folder as FolderIcon, FolderPlus, Pencil, Star, StickyNote, Trash2, X } from "lucide-react"
 import { FormEvent, useState } from "react"
+import { useLanguage } from "../i18n/language-context"
 import { ActiveFilter, Folder, Note } from "../types"
 
 interface SidebarProps {
@@ -25,6 +26,7 @@ export function Sidebar({
   open,
   onClose,
 }: SidebarProps) {
+  const { t } = useLanguage()
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState("")
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -84,16 +86,16 @@ export function Sidebar({
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[80vw] transform flex-col gap-4 overflow-y-auto border-r border-slate-200 bg-slate-50 p-4 transition-transform duration-200 dark:border-slate-700 dark:bg-slate-800 md:static md:z-auto md:w-64 md:max-w-none md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[80vw] transform flex-col gap-4 overflow-y-auto border-r border-slate-200 bg-white p-4 transition-transform duration-200 dark:border-slate-700 dark:bg-slate-800 md:static md:z-auto md:w-64 md:max-w-none md:translate-x-0 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex items-center justify-between md:hidden">
-          <span className="text-sm font-semibold">Notas</span>
+          <span className="text-sm font-semibold">{t("sidebar.notes")}</span>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fechar menu"
+            aria-label={t("sidebar.closeMenu")}
             className="rounded p-1 text-slate-500 hover:text-slate-900 dark:hover:text-slate-100"
           >
             <X className="size-5" />
@@ -107,7 +109,7 @@ export function Sidebar({
             className={`${itemBase} ${isActive({ type: "all" }) ? activeCls : idleCls}`}
           >
             <StickyNote className="size-4 shrink-0" />
-            <span className="flex-1">Todas as notas</span>
+            <span className="flex-1">{t("sidebar.allNotes")}</span>
             <span className="text-xs text-slate-400">{notes.length}</span>
           </button>
 
@@ -117,7 +119,7 @@ export function Sidebar({
             className={`${itemBase} ${isActive({ type: "favorites" }) ? activeCls : idleCls}`}
           >
             <Star className="size-4 shrink-0" />
-            <span className="flex-1">Favoritas</span>
+            <span className="flex-1">{t("sidebar.favorites")}</span>
             <span className="text-xs text-slate-400">{favoritesCount}</span>
           </button>
         </nav>
@@ -126,13 +128,13 @@ export function Sidebar({
 
         <div className="flex items-center justify-between px-1">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Pastas
+            {t("sidebar.folders")}
           </span>
           <button
             type="button"
             onClick={() => setCreating(true)}
-            aria-label="Nova pasta"
-            title="Nova pasta"
+            aria-label={t("sidebar.newFolder")}
+            title={t("sidebar.newFolder")}
             className="rounded p-1 text-slate-500 hover:text-lime-600 dark:hover:text-lime-400"
           >
             <FolderPlus className="size-4" />
@@ -147,7 +149,7 @@ export function Sidebar({
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 onBlur={handleCreate}
-                placeholder="Nome da pasta"
+                placeholder={t("sidebar.folderName")}
                 className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-lime-500 dark:border-slate-600 dark:bg-slate-700"
               />
             </form>
@@ -164,7 +166,7 @@ export function Sidebar({
                     onBlur={handleRename}
                     className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm outline-none focus:border-lime-500 dark:border-slate-600 dark:bg-slate-700"
                   />
-                  <button type="submit" aria-label="Salvar" className="rounded p-1 text-lime-600 dark:text-lime-400">
+                  <button type="submit" aria-label={t("sidebar.save")} className="rounded p-1 text-lime-600 dark:text-lime-400">
                     <Check className="size-4" />
                   </button>
                 </form>
@@ -188,7 +190,7 @@ export function Sidebar({
                   <button
                     type="button"
                     onClick={() => startEditing(folder.id, folder.name)}
-                    aria-label={`Renomear ${folder.name}`}
+                    aria-label={`${t("sidebar.rename")} ${folder.name}`}
                     className="rounded p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                   >
                     <Pencil className="size-3.5" />
@@ -196,7 +198,7 @@ export function Sidebar({
                   <button
                     type="button"
                     onClick={() => onDeleteFolder(folder.id)}
-                    aria-label={`Excluir ${folder.name}`}
+                    aria-label={`${t("sidebar.delete")} ${folder.name}`}
                     className="rounded p-1 text-slate-400 hover:text-red-500"
                   >
                     <Trash2 className="size-3.5" />
@@ -207,7 +209,7 @@ export function Sidebar({
           })}
 
           {folders.length === 0 && !creating && (
-            <p className="px-3 py-1 text-xs text-slate-400">Nenhuma pasta ainda.</p>
+            <p className="px-3 py-1 text-xs text-slate-400">{t("sidebar.noFolders")}</p>
           )}
         </nav>
       </aside>

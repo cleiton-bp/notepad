@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { ThemePref } from "../types"
 import { useLocalStorage } from "./use-local-storage"
 
@@ -19,10 +19,14 @@ function applyTheme(pref: ThemePref) {
 
 export function useTheme() {
   const [theme, setTheme] = useLocalStorage<ThemePref>("theme", "system")
+  const [resolved, setResolved] = useState<"light" | "dark">(() =>
+    resolveTheme(theme),
+  )
 
   // Aplica o tema sempre que a preferência muda.
   useEffect(() => {
     applyTheme(theme)
+    setResolved(resolveTheme(theme))
   }, [theme])
 
   // Quando em "system", reage a mudanças do tema do SO em tempo real.
@@ -32,11 +36,17 @@ export function useTheme() {
     }
 
     const media = window.matchMedia(MEDIA_QUERY)
-    const onChange = () => applyTheme("system")
+    const onChange = () => {
+      applyTheme("system")
+      setResolved(resolveTheme("system"))
+    }
 
     media.addEventListener("change", onChange)
     return () => media.removeEventListener("change", onChange)
   }, [theme])
 
-  return { theme, setTheme }
+  // Alterna entre claro/escuro explícitos, partindo do tema atualmente visível.
+  const toggleTheme = () => setTheme(resolved === "dark" ? "light" : "dark")
+
+  return { theme, setTheme, resolved, toggleTheme }
 }

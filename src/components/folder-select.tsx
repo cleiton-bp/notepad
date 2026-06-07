@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Folder as FolderIcon, Plus } from "lucide-react"
 import { FormEvent, useEffect, useRef, useState } from "react"
+import { useLanguage } from "../i18n/language-context"
 import { Folder } from "../types"
 
 interface FolderSelectProps {
@@ -15,13 +16,14 @@ export function FolderSelect({
   onChange,
   onCreateFolder,
 }: FolderSelectProps) {
+  const { t } = useLanguage()
   const [open, setOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState("")
   const containerRef = useRef<HTMLDivElement>(null)
 
   const current = folders.find((folder) => folder.id === value)
-  const label = current?.name ?? "Sem pasta"
+  const label = current?.name ?? t("folder.noFolder")
 
   // Fecha ao clicar fora ou pressionar Esc.
   useEffect(() => {
@@ -84,7 +86,7 @@ export function FolderSelect({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        title="Pasta da nota"
+        title={t("folder.ofNote")}
         aria-haspopup="listbox"
         aria-expanded={open}
         className="flex items-center gap-1.5 rounded-md border border-slate-300 bg-transparent px-2 py-1 text-xs text-slate-600 outline-none transition-colors hover:border-slate-400 dark:border-slate-600 dark:text-slate-200 dark:hover:border-slate-500"
@@ -104,7 +106,7 @@ export function FolderSelect({
               onClick={() => selectFolder(null)}
               className={`${itemBase} ${idleCls}`}
             >
-              <span className="flex-1 truncate">Sem pasta</span>
+              <span className="flex-1 truncate">{t("folder.noFolder")}</span>
               {value === null && (
                 <Check className="size-3.5 shrink-0 text-lime-500" />
               )}
@@ -135,7 +137,7 @@ export function FolderSelect({
                 value={newName}
                 onChange={(event) => setNewName(event.target.value)}
                 onBlur={handleCreate}
-                placeholder="Nome da pasta"
+                placeholder={t("folder.name")}
                 className="w-full rounded border border-slate-300 bg-white px-2 py-1 text-xs outline-none focus:border-lime-500 dark:border-slate-500 dark:bg-slate-600 dark:text-slate-100"
               />
             </form>
@@ -146,7 +148,7 @@ export function FolderSelect({
               className={`${itemBase} font-medium text-lime-600 hover:bg-lime-50 dark:text-lime-400 dark:hover:bg-slate-600`}
             >
               <Plus className="size-3.5 shrink-0" />
-              <span className="flex-1">Nova pasta</span>
+              <span className="flex-1">{t("folder.new")}</span>
             </button>
           )}
         </div>
